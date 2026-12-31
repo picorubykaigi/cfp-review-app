@@ -146,8 +146,6 @@ class Spreadsheet
   end
 end
 
-class Session
-  def identify
-    @email = 'reviewer@example.com'
-  end
+class Userinfo
+  def self.request(_method, _url, _body) = [200, { 'email' => 'reviewer@example.com' }]
 end
