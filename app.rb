@@ -179,18 +179,15 @@ class App < Funicular::Component
     proposal = current
     return if proposal.nil? || state[:busy]
 
-    score = state[:score].to_s.to_f
-    if score < 1 || score > 5
-      flash('Rating must be between 1 and 5.')
-      return
-    end
-
     comment = comment_value
     patch(busy: true, toast: '')
-    @ratings.save(proposal.row, score.to_s, comment)
+    @ratings.save(proposal.row, state[:score].to_s.to_f.to_s, comment)
     patch(busy: false)
     keep_index(proposal.row)
     flash('保存しました')
+  rescue Funicular::Resource::Invalid => error
+    patch(busy: false)
+    flash(error.message)
   rescue Funicular::Resource::Error => error
     patch(busy: false)
     hint = error.status == 400 ? '「Ratings」タブが無いかもしれません。' : ''
