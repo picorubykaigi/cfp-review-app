@@ -17,7 +17,7 @@ class App < Funicular::Component
     @spreadsheet = OldSpreadsheet.new(@session, @config)
     @proposals = Proposals.new
     @ratings = Ratings.new
-    @tags = @spreadsheet.tags
+    @tags = Tags.new
     @states = @spreadsheet.states
     @mails = @spreadsheet.mails
     @table = TableState.new(local_storage)
@@ -89,7 +89,7 @@ class App < Funicular::Component
     end
 
     @synced_row = nil
-    [@proposals, @ratings].each { |list| list.fetch }
+    [@proposals, @ratings, @tags].each { |list| list.fetch }
     @spreadsheet.batch_fetch
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
@@ -233,12 +233,12 @@ class App < Funicular::Component
     list = @tags.parse(tag_value.downcase)
 
     patch(busy: true, toast: '')
-    @tags.post(proposal.row, list)
+    @tags.save(proposal.row, list)
     patch(busy: false)
     keep_index(proposal.row)
     patch(tag_edit: 0)
     flash('タグを保存しました')
-  rescue OldSpreadsheet::Error => error
+  rescue Funicular::Resource::Error => error
     patch(busy: false)
     hint = error.status == 400 ? '「Tags」タブが無いかもしれません。' : ''
     flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")

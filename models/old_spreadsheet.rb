@@ -14,20 +14,19 @@ class OldSpreadsheet
 
   class MissingTab < Error; end
 
-  attr_reader :tags, :states, :mails
+  attr_reader :states, :mails
 
   def initialize(session, config)
     @session = session
     @config = config
     @batch = {}
-    @tags = Tags.new(self)
     @states = States.new(self)
     @mails = MailTemplates.new(self)
   end
 
   def batch_fetch
-    in_batch([Tags::RANGE, States::RANGE]) do
-      [@tags, @states].each { |model| model.fetch }
+    in_batch([States::RANGE]) do
+      [@states].each { |model| model.fetch }
     end
   end
 

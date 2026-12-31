@@ -1,24 +1,23 @@
 class Tags
-  RANGE = 'Tags!A2:D'
   SEPARATOR = ','
   BLANKS = [' ', "\t", "\n", "\r"].freeze
 
-  def initialize(spreadsheet)
-    @spreadsheet = spreadsheet
+  def initialize
     @by_row = {}
+    @tags = {}
   end
 
-  # 回答シートの列（Googleフォームの項目順。1行目はヘッダなので2行目から）:
-  #   A タイムスタンプ / B 編集した人 / C 対象の行番号 / D タグ（カンマ区切り）
-  # append のみで、行番号ごとに最後の行がいまのタグ。
+  # 同じプロポーザルの行が複数あるときは最後の行が勝つ。
   def fetch
-    rows = fetch_rows
+    tags = Tag.all
     @by_row = {}
-    rows.each do |_timestamp, _editor, row, tags|
-      row_number = row.to_s.to_i
-      next if row_number == 0
+    @tags = {}
+    tags.each do |tag|
+      row = tag.proposal_row.to_i
+      next if row == 0
 
-      @by_row[row_number] = parse(tags.to_s)
+      @tags[row] = tag
+      @by_row[row] = parse(tag.tags)
     end
   end
 
@@ -29,8 +28,12 @@ class Tags
 
   def text(row) = to_text(of(row))
 
-  def post(row, list)
-    @spreadsheet.post(RANGE, [row.to_s, to_text(list)])
+  def save(row, list)
+    if @tags.key?(row)
+      @tags[row].update(tags: to_text(list))
+    else
+      @tags[row] = Tag.create(proposal_row: row, tags: to_text(list))
+    end
     @by_row[row] = list
   end
 
@@ -67,12 +70,4 @@ class Tags
   def blank?(char) = BLANKS.include?(char)
 
   def to_text(list) = list.join(', ')
-
-  private
-
-  def fetch_rows
-    @spreadsheet.fetch(RANGE)
-  rescue OldSpreadsheet::MissingTab
-    []
-  end
 end

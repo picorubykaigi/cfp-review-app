@@ -68,8 +68,8 @@ module MockSpreadsheet
 
     def tags_store
       $mock_tags ||= [
-        ['2026-08-30T01:00:00.000Z', 'alice@example.com', '5', '推し, 要デモ確認'],
-        ['2026-08-30T02:00:00.000Z', 'bob@example.com',   '6', '初心者向け']
+        ['tag-1', '2026-08-30T01:00:00.000Z', '2026-08-30T01:00:00.000Z', 'alice@example.com', '5', '推し, 要デモ確認'],
+        ['tag-2', '2026-08-30T02:00:00.000Z', '2026-08-30T02:00:00.000Z', 'bob@example.com',   '6', '初心者向け']
       ]
     end
 
@@ -114,7 +114,7 @@ module MockSpreadsheet
     def rows_of(tab)
       case tab
       when 'Ratings' then [%w[id created_at updated_at email proposal_row score comment]] + ratings_store
-      when 'Tags'    then [%w[timestamp email proposal_row tags]] + tags_store
+      when 'Tags'    then [%w[id created_at updated_at email proposal_row tags]] + tags_store
       when 'States'  then [%w[timestamp email proposal_row state]] + states_store
       when 'Mails'   then [%w[name subject body]] + mails_store
       else [['質問文']] + FAKE
