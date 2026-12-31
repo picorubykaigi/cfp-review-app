@@ -9,9 +9,11 @@ class App < Funicular::Component
   include StatesView
 
   def initialize_state
-    @session = Session.new
+    @session = Session.current
     location_hash = JS.global[:location][:hash].to_s
     @config = SheetConfig.read(local_storage, Permalink.sheet_id(location_hash))
+    Spreadsheet.spreadsheet_id { @config.sheet_id }
+    Spreadsheet.token { @session.token }
     @spreadsheet = OldSpreadsheet.new(@session, @config)
     @proposals = @spreadsheet.proposals
     @ratings = @spreadsheet.ratings

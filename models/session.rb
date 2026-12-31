@@ -1,7 +1,9 @@
 class Session
   USERINFO = 'https://www.googleapis.com/oauth2/v3/userinfo'
 
-  attr_reader :email
+  attr_reader :email, :token
+
+  def self.current = @current ||= new
 
   def initialize
     @http = Http.new

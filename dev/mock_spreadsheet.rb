@@ -109,6 +109,25 @@ module MockSpreadsheet
       else FAKE
       end
     end
+
+    # 1行目を列名にしたシート全体の行。
+    def rows_of(tab)
+      case tab
+      when 'Ratings' then [%w[timestamp email proposal_row score comment]] + ratings_store
+      when 'Tags'    then [%w[timestamp email proposal_row tags]] + tags_store
+      when 'States'  then [%w[timestamp email proposal_row state]] + states_store
+      when 'Mails'   then [%w[name subject body]] + mails_store
+      else [['質問文']] + FAKE
+      end
+    end
+
+    def store_of(tab)
+      case tab
+      when 'Ratings' then ratings_store
+      when 'Tags'    then tags_store
+      when 'States'  then states_store
+      end
+    end
   end
 end
 
@@ -125,6 +144,27 @@ class OldSpreadsheet
 
   def append(range, row)
     MockSpreadsheet.store_for(range) << row
+  end
+end
+
+class Spreadsheet
+  def self.request(method, url, body)
+    range = url.split('/values/').last.split('?').first
+    tab = range.include?('!') ? range.split('!').first : ''
+    row = range.split('!').last.to_i # '8:8' -> 8、'A1:Z' -> 0
+    case method
+    when :get
+      rows = MockSpreadsheet.rows_of(tab)
+      [200, { 'values' => row == 0 ? rows : [rows[row - 1] || []] }]
+    when :post
+      MockSpreadsheet.store_of(tab) << body[:values].first
+      size = MockSpreadsheet.rows_of(tab).size
+      [200, { 'updates' => { 'updatedRange' => "#{tab}!A#{size}:F#{size}" } }]
+    when :put
+      cells = MockSpreadsheet.store_of(tab)[row - 2]
+      body[:values].first.each_with_index { |value, index| cells[index] = value unless value.nil? }
+      [200, {}]
+    end
   end
 end
 
