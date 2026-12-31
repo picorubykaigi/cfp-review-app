@@ -18,7 +18,7 @@ class App < Funicular::Component
     @proposals = Proposals.new
     @ratings = Ratings.new
     @tags = Tags.new
-    @states = @spreadsheet.states
+    @states = States.new
     @mails = @spreadsheet.mails
     @table = TableState.new(local_storage)
     {
@@ -89,11 +89,10 @@ class App < Funicular::Component
     end
 
     @synced_row = nil
-    [@proposals, @ratings, @tags].each { |list| list.fetch }
-    @spreadsheet.batch_fetch
+    [@proposals, @ratings, @tags, @states].each { |list| list.fetch }
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
-  rescue OldSpreadsheet::Error, Funicular::Resource::Error => error
+  rescue Funicular::Resource::Error => error
     fail_with("シートを読めませんでした (#{error.status}) #{error.message}")
   end
 
@@ -200,11 +199,11 @@ class App < Funicular::Component
     return if state[:busy]
 
     patch(busy: true, toast: '')
-    @states.post(row, new_state)
+    @states.save(row, new_state)
     patch(busy: false)
     keep_index(row)
     flash("#{@states.label(row)} にしました")
-  rescue OldSpreadsheet::Error => error
+  rescue Funicular::Resource::Error => error
     patch(busy: false)
     hint = error.status == 400 ? '「States」タブが無いかもしれません。' : ''
     flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")

@@ -1,6 +1,4 @@
 class States
-  RANGE = 'States!A2:D'
-
   SUBMITTED = 'submitted'
   SOFT_ACCEPTED = 'soft accepted'
   SOFT_WAITLISTED = 'soft waitlisted'
@@ -38,31 +36,31 @@ class States
     def label_of(state) = (state == REJECTED ? NOT_ACCEPTED : state)
   end
 
-  def initialize(spreadsheet)
-    @spreadsheet = spreadsheet
+  def initialize
     @by_row = {}
   end
 
-  # 列: A タイムスタンプ / B 採択者 / C 対象の行番号 / D 状態
+  # 同じプロポーザルの行が複数あるときは最後の行が勝つ。
   def fetch
-    rows = fetch_rows
+    states = State.all
     @by_row = {}
-    rows.each do |_timestamp, _decider, row, state|
-      row_number = row.to_s.to_i
-      next if row_number == 0
-
-      @by_row[row_number] = state.to_s
+    states.each do |state|
+      row = state.proposal_row.to_i
+      @by_row[row] = state unless row == 0
     end
   end
 
   def of(row)
     found = @by_row[row]
-    found.nil? || found.empty? ? SUBMITTED : found
+    found.nil? || found.state.empty? ? SUBMITTED : found.state
   end
 
-  def post(row, state)
-    @spreadsheet.post(RANGE, [row.to_s, state])
-    @by_row[row] = state
+  def save(row, state)
+    if @by_row.key?(row)
+      @by_row[row].update(state: state)
+    else
+      @by_row[row] = State.create(proposal_row: row, state: state)
+    end
   end
 
   def label(row) = States.label_of(of(row))
@@ -81,13 +79,5 @@ class States
   def order(row)
     found = ORDER[of(row)]
     found.nil? ? ORDER.size : found
-  end
-
-  private
-
-  def fetch_rows
-    @spreadsheet.fetch(RANGE)
-  rescue OldSpreadsheet::MissingTab
-    []
   end
 end

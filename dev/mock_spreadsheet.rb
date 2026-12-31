@@ -75,9 +75,9 @@ module MockSpreadsheet
 
     def states_store
       $mock_states ||= [
-        ['2026-08-31T01:00:00.000Z', 'alice@example.com', '5', 'accepted'],
-        ['2026-08-31T02:00:00.000Z', 'alice@example.com', '6', 'soft waitlisted'],
-        ['2026-08-31T03:00:00.000Z', 'alice@example.com', '8', 'soft rejected']
+        ['state-1', '2026-08-31T01:00:00.000Z', '2026-08-31T01:00:00.000Z', 'alice@example.com', '5', 'accepted'],
+        ['state-2', '2026-08-31T02:00:00.000Z', '2026-08-31T02:00:00.000Z', 'alice@example.com', '6', 'soft waitlisted'],
+        ['state-3', '2026-08-31T03:00:00.000Z', '2026-08-31T03:00:00.000Z', 'alice@example.com', '8', 'soft rejected']
       ]
     end
 
@@ -115,7 +115,7 @@ module MockSpreadsheet
       case tab
       when 'Ratings' then [%w[id created_at updated_at email proposal_row score comment]] + ratings_store
       when 'Tags'    then [%w[id created_at updated_at email proposal_row tags]] + tags_store
-      when 'States'  then [%w[timestamp email proposal_row state]] + states_store
+      when 'States'  then [%w[id created_at updated_at email proposal_row state]] + states_store
       when 'Mails'   then [%w[name subject body]] + mails_store
       else [['質問文']] + FAKE
       end
