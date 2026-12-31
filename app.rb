@@ -14,12 +14,11 @@ class App < Funicular::Component
     @config = SheetConfig.read(local_storage, Permalink.sheet_id(location_hash))
     Spreadsheet.spreadsheet_id { @config.sheet_id }
     Spreadsheet.token { @session.token }
-    @spreadsheet = OldSpreadsheet.new(@session, @config)
     @proposals = Proposals.new
     @ratings = Ratings.new
     @tags = Tags.new
     @states = States.new
-    @mails = @spreadsheet.mails
+    @mails = MailTemplates.new
     @table = TableState.new(local_storage)
     {
       phase: 'signin', message: '', index: 0, editing: '',
@@ -135,7 +134,7 @@ class App < Funicular::Component
   def do_open_mail
     @mails.fetch
     patch(phase: 'mail', toast: '')
-  rescue OldSpreadsheet::Error => error
+  rescue Funicular::Resource::Error => error
     flash("文面を読めませんでした (#{error.status}) #{error.message}")
   end
 

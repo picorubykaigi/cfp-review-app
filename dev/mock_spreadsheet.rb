@@ -100,16 +100,6 @@ module MockSpreadsheet
       ]
     end
 
-    def store_for(range)
-      case range
-      when 'Ratings!A2:E' then ratings_store
-      when 'Tags!A2:D'    then tags_store
-      when 'States!A2:D'  then states_store
-      when 'Mails!A2:C'   then mails_store
-      else FAKE
-      end
-    end
-
     # 1行目を列名にしたシート全体の行。
     def rows_of(tab)
       case tab
@@ -128,22 +118,6 @@ module MockSpreadsheet
       when 'States'  then states_store
       end
     end
-  end
-end
-
-class OldSpreadsheet
-  private
-
-  def request_all(ranges)
-    rows = {}
-    ranges.each { |range| rows[range] = MockSpreadsheet.store_for(range) }
-    rows
-  end
-
-  def request(range) = MockSpreadsheet.store_for(range)
-
-  def append(range, row)
-    MockSpreadsheet.store_for(range) << row
   end
 end
 

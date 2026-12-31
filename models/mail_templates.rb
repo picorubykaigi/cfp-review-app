@@ -1,42 +1,33 @@
 class MailTemplates
-  RANGE = 'Mails!A2:C'
-
-  def initialize(spreadsheet)
-    @spreadsheet = spreadsheet
-    @names = []
-    @by_name = {}
+  def initialize
+    @list = []
   end
 
-  # 列: A 名前 / B 件名 / C 本文
+  # 同じ名前の行が複数あるときは最初の行が勝つ。
   def fetch
-    rows = fetch_rows
-    @names = []
-    @by_name = {}
-    rows.each do |name, subject, body|
-      name = name.to_s
-      next if name.empty? || @by_name.key?(name)
+    list = []
+    MailTemplate.all.each do |template|
+      next if template.name.empty? || list.any? { |existing| existing.name == template.name }
 
-      @names << name
-      @by_name[name] = [subject.to_s, body.to_s]
+      list << template
     end
+    @list = list
   end
 
-  attr_reader :names
+  def names = @list.map { |template| template.name }
+  def empty? = @list.empty?
 
-  def empty? = @names.empty?
-  def subject_of(name) = of(name)[0]
-  def body_of(name) = of(name)[1]
+  def subject_of(name)
+    found = of(name)
+    found.nil? ? '' : found.subject
+  end
+
+  def body_of(name)
+    found = of(name)
+    found.nil? ? '' : found.body
+  end
 
   private
 
-  def fetch_rows
-    @spreadsheet.fetch(RANGE)
-  rescue OldSpreadsheet::MissingTab
-    []
-  end
-
-  def of(name)
-    found = @by_name[name]
-    found.nil? ? ['', ''] : found
-  end
+  def of(name) = @list.find { |template| template.name == name }
 end
