@@ -1,6 +1,6 @@
 require 'js'
 
-class Spreadsheet
+class OldSpreadsheet
   BASE = 'https://sheets.googleapis.com/v4/spreadsheets'
 
   class Error < StandardError

@@ -12,7 +12,7 @@ class App < Funicular::Component
     @session = Session.new
     location_hash = JS.global[:location][:hash].to_s
     @config = SheetConfig.read(local_storage, Permalink.sheet_id(location_hash))
-    @spreadsheet = Spreadsheet.new(@session, @config)
+    @spreadsheet = OldSpreadsheet.new(@session, @config)
     @proposals = @spreadsheet.proposals
     @ratings = @spreadsheet.ratings
     @tags = @spreadsheet.tags
@@ -90,7 +90,7 @@ class App < Funicular::Component
     @spreadsheet.batch_fetch
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
-  rescue Spreadsheet::Error => error
+  rescue OldSpreadsheet::Error => error
     fail_with("シートを読めませんでした (#{error.status}) #{error.message}")
   end
 
@@ -133,7 +133,7 @@ class App < Funicular::Component
   def do_open_mail
     @mails.fetch
     patch(phase: 'mail', toast: '')
-  rescue Spreadsheet::Error => error
+  rescue OldSpreadsheet::Error => error
     flash("文面を読めませんでした (#{error.status}) #{error.message}")
   end
 
@@ -188,7 +188,7 @@ class App < Funicular::Component
     patch(busy: false)
     keep_index(proposal.row)
     flash('保存しました')
-  rescue Spreadsheet::Error => error
+  rescue OldSpreadsheet::Error => error
     patch(busy: false)
     hint = error.status == 400 ? '「Ratings」タブが無いかもしれません。' : ''
     flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
@@ -204,7 +204,7 @@ class App < Funicular::Component
     patch(busy: false)
     keep_index(row)
     flash("#{@states.label(row)} にしました")
-  rescue Spreadsheet::Error => error
+  rescue OldSpreadsheet::Error => error
     patch(busy: false)
     hint = error.status == 400 ? '「States」タブが無いかもしれません。' : ''
     flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
@@ -238,7 +238,7 @@ class App < Funicular::Component
     keep_index(proposal.row)
     patch(tag_edit: 0)
     flash('タグを保存しました')
-  rescue Spreadsheet::Error => error
+  rescue OldSpreadsheet::Error => error
     patch(busy: false)
     hint = error.status == 400 ? '「Tags」タブが無いかもしれません。' : ''
     flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")

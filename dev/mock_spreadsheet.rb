@@ -112,7 +112,7 @@ module MockSpreadsheet
   end
 end
 
-class Spreadsheet
+class OldSpreadsheet
   private
 
   def request_all(ranges)

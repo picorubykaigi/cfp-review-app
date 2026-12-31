@@ -72,7 +72,7 @@ class Tags
 
   def fetch_rows
     @spreadsheet.fetch(RANGE)
-  rescue Spreadsheet::MissingTab
+  rescue OldSpreadsheet::MissingTab
     []
   end
 end
