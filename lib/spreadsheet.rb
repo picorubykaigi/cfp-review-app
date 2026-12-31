@@ -52,6 +52,14 @@ class Spreadsheet < Funicular::Resource
 
     def all! = perform(:all)
 
+    def create(attrs)
+      attrs = { id: generate_id }.merge(attrs) if attribute_names.include?(:id)
+      super(attrs)
+    end
+
+    # ブラウザで振るので同時に足しても重ならないように乱数の UUID にする。
+    def generate_id = JS.global[:crypto].randomUUID.to_s
+
     # まだ読んでいなければ1行目のみ読む。
     def columns
       if @columns.nil?
@@ -88,6 +96,7 @@ class Spreadsheet < Funicular::Resource
     def read_header(first_row)
       names = column_names(first_row)
       check_missing(names)
+      check_id_column(names)
       @columns = names
     end
 
@@ -101,6 +110,13 @@ class Spreadsheet < Funicular::Resource
       return if missing.empty?
 
       raise MissingColumn.new(0, "「#{@tab}」タブの1行目に #{missing.join(', ')} がありません")
+    end
+
+    # id は A 列に置く決まりにする。行を探すときに A 列のみ読めば済む。
+    def check_id_column(names)
+      return if !attribute_names.include?(:id) || names.first == :id
+
+      raise MissingColumn.new(0, "「#{@tab}」タブの A 列を id にしてください")
     end
 
     # Google Sheets API は行末の空セルを省くので足りない列は空文字にする。
