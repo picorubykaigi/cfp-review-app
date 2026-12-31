@@ -18,7 +18,12 @@ class Ratings
   end
 
   def save(row, score, comment)
-    set_latest(Rating.create(proposal_row: row, score: score, comment: comment))
+    rating = by_current_user_for(row)
+    if rating.nil?
+      set_latest(Rating.create(proposal_row: row, score: score, comment: comment))
+    else
+      rating.update(score: score, comment: comment)
+    end
   end
 
   def by_current_user_for(row)

@@ -10,5 +10,9 @@ module Authored
     end
   end
 
+  def update(attrs)
+    super({ email: Session.current.email }.merge(attrs))
+  end
+
   def reviewer = Reviewers.find_or_build(email)
 end

@@ -1,7 +1,12 @@
 # スプレッドシートの1タブを1テーブル、1行を1レコードとして扱う。
-# 行番号（row）は「いまどこにあるか」を表すもので、属性には入れない。
+#
+# レコードを見分けるのは id で、行番号（row）は「いまどこにあるか」を表す。
+# 行番号は行の削除や並べ替えで変わるので属性には入れない。
+# id のないレコードは行が変わっても気づけないので更新できない。
 class Spreadsheet < Funicular::Resource
   class MissingColumn < Funicular::Resource::Error; end
+  class NotIdentified < Funicular::Resource::Error; end
+  class RecordNotFound < Funicular::Resource::Error; end
 
   origin  { "https://sheets.googleapis.com/v4/spreadsheets/#{Spreadsheet.spreadsheet_id}" }
   headers { { 'Authorization' => "Bearer #{Spreadsheet.token}" } }
@@ -37,7 +42,10 @@ class Spreadsheet < Funicular::Resource
 
       endpoint :header,      get:  "/values/#{prefix}1:1"
       endpoint :all,         get:  "/values/#{prefix}A1:Z"
+      endpoint :find_by_row, get:  "/values/#{prefix}{row}:{row}"
+      endpoint :ids,         get:  "/values/#{prefix}A:A"
       endpoint :create,      post: "/values/#{prefix}A1:Z:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS"
+      endpoint :update,      put:  "/values/#{prefix}{row}:{row}?valueInputOption=USER_ENTERED"
     end
 
     # タブが無いと Google Sheets API は 400 を返す。
@@ -51,6 +59,14 @@ class Spreadsheet < Funicular::Resource
     end
 
     def all! = perform(:all)
+
+    def find_by_row(row) = perform(:find_by_row, row: row)
+
+    # A 列（id）のみ読んで渡された id の行番号を返す。なければ nil。
+    def find_row(id)
+      found = perform(:ids).find { |record| record.id == id }
+      found.nil? ? nil : found.row
+    end
 
     def create(attrs)
       attrs = { id: generate_id }.merge(attrs) if attribute_names.include?(:id)
@@ -79,6 +95,14 @@ class Spreadsheet < Funicular::Resource
         list = []
         rows.each_with_index { |cells, index| list << to_attributes(cells).merge(row: index + 1) if index > 0 }
         list
+      when :ids
+        list = []
+        (body['values'] || []).each_with_index do |cells, index|
+          list << { id: cells.first.to_s, row: index + 1 } if index > 0
+        end
+        list
+      when :find_by_row
+        to_attributes((body['values'] || [[]]).first)
       when :create
         { row: row_of(body['updates']['updatedRange']) }
       else
@@ -135,5 +159,40 @@ class Spreadsheet < Funicular::Resource
   def initialize(attributes)
     @row = attributes[:row]
     super(attributes.reject { |name, _value| name == :row })
+  end
+
+  # シートに id 列があっても attributes に :id がないモデルでは使わない。
+  def identified?
+    self.class.attribute_names.include?(:id) && !@attributes[:id].to_s.empty?
+  end
+
+  # 書く前に読んだときの行にいまも自分の id があるかを確かめる。
+  # 行が変わっていたら id で探し直す。見つからなければ RecordNotFound。
+  # 確かめてから書くまでの間に行が変わると別のレコードの行を上書きしてしまう。
+  # Google Sheets API の書き込みには「id が一致するときのみ」のような条件を
+  # 付けられないので上書きは防げない。
+  def location
+    raise NotIdentified.new(0, 'id のない行は更新できません') unless identified?
+
+    @row = current_row if row_changed?
+    { row: @row }
+  end
+
+  private
+
+  # 読んだときの行の id が自分の id と一致しなければ行が変わっている。
+  def row_changed?
+    self.class.find_by_row(@row).id != id
+  rescue Funicular::Resource::Error => error
+    raise unless error.status == 400 # 行が減ってシートの範囲の外になった場合
+
+    true
+  end
+
+  def current_row
+    row = self.class.find_row(id)
+    raise RecordNotFound.new(0, "id #{id} の行がありません") if row.nil?
+
+    row
   end
 end

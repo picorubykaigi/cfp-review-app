@@ -155,7 +155,11 @@ class Spreadsheet
     case method
     when :get
       rows = MockSpreadsheet.rows_of(tab)
-      [200, { 'values' => row == 0 ? rows : [rows[row - 1] || []] }]
+      if range.end_with?('A:A')
+        [200, { 'values' => rows.map { |cells| [cells.first.to_s] } }]
+      else
+        [200, { 'values' => row == 0 ? rows : [rows[row - 1] || []] }]
+      end
     when :post
       MockSpreadsheet.store_of(tab) << body[:values].first
       size = MockSpreadsheet.rows_of(tab).size

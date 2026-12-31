@@ -10,4 +10,8 @@ module Timestamped
       super({ created_at: now, updated_at: now }.merge(attrs))
     end
   end
+
+  def update(attrs)
+    super({ updated_at: JS.global.cfpNow.to_s }.merge(attrs))
+  end
 end
