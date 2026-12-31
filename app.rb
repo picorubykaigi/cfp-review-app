@@ -15,7 +15,7 @@ class App < Funicular::Component
     Spreadsheet.spreadsheet_id { @config.sheet_id }
     Spreadsheet.token { @session.token }
     @spreadsheet = OldSpreadsheet.new(@session, @config)
-    @proposals = @spreadsheet.proposals
+    @proposals = Proposals.new
     @ratings = @spreadsheet.ratings
     @tags = @spreadsheet.tags
     @states = @spreadsheet.states
@@ -89,10 +89,11 @@ class App < Funicular::Component
     end
 
     @synced_row = nil
+    @proposals.fetch
     @spreadsheet.batch_fetch
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
-  rescue OldSpreadsheet::Error => error
+  rescue OldSpreadsheet::Error, Funicular::Resource::Error => error
     fail_with("シートを読めませんでした (#{error.status}) #{error.message}")
   end
 
