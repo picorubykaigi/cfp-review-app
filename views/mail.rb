@@ -1,6 +1,6 @@
 class Mail < Funicular::Component
   def initialize_state
-    { template: '', status: States::ACCEPTED, preview_row: 0 }
+    { template: '', status: State::ACCEPTED, preview_row: 0 }
   end
 
   def render
@@ -14,9 +14,8 @@ class Mail < Funicular::Component
   private
 
   def proposals = props[:proposals]
-  def states = props[:states]
   def mails = props[:mails]
-  def recipients = proposals.in_state(state[:status], states)
+  def recipients = proposals.in_state(state[:status])
 
   def template
     mails.names.include?(state[:template]) ? state[:template] : mails.names.first
@@ -70,7 +69,7 @@ class Mail < Funicular::Component
       div(class: 'mail-field') do
         div(class: 'info-item-heading') { 'Status' }
         select(class: 'mail-select mail-state', onchange: :on_status) do
-          MailDraft::STATES.each { |value| option(value: value) { States.label_of(value) } }
+          MailDraft::STATES.each { |value| option(value: value) { State.label_of(value) } }
           ''
         end
       end

@@ -2,41 +2,43 @@ module StatesView
   def render_state_filter
     select(class: 'f-state', onchange: :on_filter_state) do
       option(value: '') { 'All' }
-      States::ALL.each { |value| option(value: value) { States.label_of(value) } }
+      State::ALL.each { |value| option(value: value) { State.label_of(value) } }
       ''
     end
   end
 
-  def render_state_label(row)
-    span(class: "label #{@states.label_class(row)} label-compact") { @states.label(row) }
+  def render_state_label(proposal)
+    span(class: "label #{proposal.state.label_class} label-compact") { proposal.state.label }
   end
 
   def render_state_header(proposal)
     div(class: 'state-header') do
       div(class: 'info-item-heading') { 'Status' }
-      render_state_label(proposal.row)
-      div(class: 'state-buttons') { render_full_state_buttons(proposal.row) }
+      render_state_label(proposal)
+      div(class: 'state-buttons') { render_full_state_buttons(proposal) }
       ''
     end
   end
 
-  def render_state_buttons(row)
-    if @states.submitted?(row)
-      render_state_button('Accept', row, States::SOFT_ACCEPTED, 'btn-success')
-      render_state_button('Waitlist', row, States::SOFT_WAITLISTED, 'btn-warning')
-      render_state_button('Reject', row, States::SOFT_REJECTED, 'btn-danger')
-    elsif @states.soft?(row)
-      render_state_button('Reset Status', row, States::SUBMITTED, 'btn-default')
+  def render_state_buttons(proposal)
+    row = proposal.row
+    if proposal.state.submitted?
+      render_state_button('Accept', row, State::SOFT_ACCEPTED, 'btn-success')
+      render_state_button('Waitlist', row, State::SOFT_WAITLISTED, 'btn-warning')
+      render_state_button('Reject', row, State::SOFT_REJECTED, 'btn-danger')
+    elsif proposal.state.soft?
+      render_state_button('Reset Status', row, State::SUBMITTED, 'btn-default')
     end
     ''
   end
 
-  def render_full_state_buttons(row)
-    render_state_buttons(row)
-    if @states.soft?(row)
-      render_state_button('Finalize State', row, @states.final_of(row), 'btn-warning')
-    elsif @states.finalized?(row)
-      render_state_button('Hard Reset', row, States::SUBMITTED, 'btn-danger')
+  def render_full_state_buttons(proposal)
+    row = proposal.row
+    render_state_buttons(proposal)
+    if proposal.state.soft?
+      render_state_button('Finalize State', row, proposal.state.final, 'btn-warning')
+    elsif proposal.state.finalized?
+      render_state_button('Hard Reset', row, State::SUBMITTED, 'btn-danger')
     end
     ''
   end

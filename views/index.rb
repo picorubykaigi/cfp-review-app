@@ -51,21 +51,21 @@ module Index
   # onclick を行に付けるとハンドラが呼ばれる時には伝播が完了して
   # stopPropagation が効かないため、セルごとに付けている
   def render_row(proposal, index)
-    rating_count = @ratings.count(proposal.row)
-    scores_visible = @ratings.scores_visible?(proposal)
+    rating_count = proposal.rating_count
+    scores_visible = proposal.scores_visible?
     open = ->(*_event) { show_at(index) }
     tr(class: index == state[:index] ? 'proposal sel' : 'proposal') do
-      td(class: 'c-num', onclick: open) { scores_visible ? @ratings.average_text(proposal.row) : '' }
+      td(class: 'c-num', onclick: open) { scores_visible ? proposal.average_rating_text : '' }
       td(class: 'c-num', onclick: open) { rating_count == 0 ? '' : rating_count.to_s }
       td(class: 'c-num', onclick: open) do
-        scores_visible ? @ratings.standard_deviation_text(proposal.row) : ''
+        scores_visible ? proposal.standard_deviation_text : ''
       end
       td(class: 'c-speaker', onclick: open) { proposal.name }
       td(class: 'c-title', onclick: open) { proposal.title }
       td(class: 'c-format', onclick: open) { proposal.format_label }
       td(class: 'c-tags', onclick: open) { render_tag_labels(proposal.tags) }
-      td(class: 'c-status', onclick: open) { render_state_label(proposal.row) }
-      td(class: 'c-actions') { div(class: 'state-buttons') { render_state_buttons(proposal.row) } }
+      td(class: 'c-status', onclick: open) { render_state_label(proposal) }
+      td(class: 'c-actions') { div(class: 'state-buttons') { render_state_buttons(proposal) } }
     end
   end
 end

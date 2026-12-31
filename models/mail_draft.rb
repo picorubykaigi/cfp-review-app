@@ -1,5 +1,5 @@
 class MailDraft
-  STATES = [States::ACCEPTED, States::REJECTED].freeze
+  STATES = [State::ACCEPTED, State::REJECTED].freeze
   FORMATS = %w[Talk Showcase].freeze
 
   def initialize(subject, body, proposal)

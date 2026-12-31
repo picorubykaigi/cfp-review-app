@@ -15,8 +15,6 @@ class App < Funicular::Component
     Spreadsheet.spreadsheet_id { @config.sheet_id }
     Spreadsheet.token { @session.token }
     @proposals = Proposals.new
-    @ratings = Ratings.new
-    @states = States.new
     @mails = MailTemplates.new
     @table = TableState.new(local_storage)
     {
@@ -51,7 +49,7 @@ class App < Funicular::Component
     return if element.nil?
 
     @synced_row = proposal.row
-    rating = @ratings.by_current_user_for(proposal.row)
+    rating = proposal.rating_by_current_user
     element[:value] = rating.nil? ? '' : rating.comment
     score = score_el
     score[:value] = rating.nil? ? '' : rating.score unless score.nil?
@@ -87,8 +85,8 @@ class App < Funicular::Component
     end
 
     @synced_row = nil
-    [@proposals, @ratings, @states].each { |list| list.fetch }
-    Tag.all
+    @proposals.fetch
+    [Rating, Tag, State].each { |model| model.all }
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
   rescue Funicular::Resource::Error => error
@@ -96,7 +94,7 @@ class App < Funicular::Component
   end
 
   def fail_with(message) = patch(phase: 'error', busy: false, message: message)
-  def visible_proposals = @table.apply(@proposals, @ratings, @states)
+  def visible_proposals = @table.apply(@proposals)
   def current = visible_proposals[state[:index]]
 
   def sort_by_column(key)
@@ -179,7 +177,7 @@ class App < Funicular::Component
 
     comment = comment_value
     patch(busy: true, toast: '')
-    @ratings.save(proposal.row, state[:score].to_s.to_f.to_s, comment)
+    proposal.rate(state[:score].to_s.to_f.to_s, comment)
     patch(busy: false)
     keep_index(proposal.row)
     flash('保存しました')
@@ -198,10 +196,11 @@ class App < Funicular::Component
     return if state[:busy]
 
     patch(busy: true, toast: '')
-    @states.save(row, new_state)
+    proposal = @proposals.find(row)
+    proposal.update_state(new_state)
     patch(busy: false)
     keep_index(row)
-    flash("#{@states.label(row)} にしました")
+    flash("#{proposal.state.label} にしました")
   rescue Funicular::Resource::Error => error
     patch(busy: false)
     hint = error.status == 400 ? '「States」タブが無いかもしれません。' : ''
@@ -301,7 +300,7 @@ class App < Funicular::Component
   end
 
   def show(index)
-    rating = @ratings.by_current_user_for(visible_proposals[index].row)
+    rating = visible_proposals[index].rating_by_current_user
     patch(phase: 'detail', index: index, score: rating.nil? ? '' : rating.score,
           toast: '', tag_edit: 0)
   end
@@ -333,7 +332,7 @@ class App < Funicular::Component
   end
 
   def render_mail
-    component(Mail, preserve: true, proposals: @proposals, states: @states, mails: @mails,
+    component(Mail, preserve: true, proposals: @proposals, mails: @mails,
               on_back: -> { back_to_list }, on_flash: ->(message) { flash(message) })
   end
 

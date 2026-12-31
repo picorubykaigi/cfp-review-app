@@ -15,6 +15,8 @@ class Proposals
   def each = @list.each { |proposal| yield proposal }
   def each_with_index = @list.each_with_index { |proposal, index| yield proposal, index }
 
+  def find(row) = @list.find { |proposal| proposal.row == row }
+
   def index_of(row)
     found = -1
     @list.each_with_index { |proposal, index| found = index if proposal.row == row }
@@ -35,26 +37,26 @@ class Proposals
     Proposals.new(@list.select { |proposal| matches?(proposal.tags_text, query) })
   end
 
-  def in_state(value, states)
+  def in_state(value)
     return self if value.empty?
 
-    Proposals.new(@list.select { |proposal| states.of(proposal.row) == value })
+    Proposals.new(@list.select { |proposal| proposal.state.value == value })
   end
 
-  def sorted(key, desc, ratings, states)
+  def sorted(key, desc)
     Proposals.new(@list.sort do |left, right|
-      order = compare(left, right, key, desc, ratings, states)
+      order = compare(left, right, key, desc)
       order == 0 ? (left.row <=> right.row) : order
     end)
   end
 
-  def compare(left, right, key, desc, ratings, states)
+  def compare(left, right, key, desc)
     case key
     when 'ratings'
-      compare_count(left, right, desc, ratings)
+      compare_count(left, right, desc)
     when 'standard_deviation'
-      compare_visible(left, right, desc, ratings) do
-        ratings.standard_deviation(left.row) <=> ratings.standard_deviation(right.row)
+      compare_visible(left, right, desc) do
+        left.standard_deviation <=> right.standard_deviation
       end
     when 'title'
       flip(left.title <=> right.title, desc)
@@ -65,23 +67,23 @@ class Proposals
     when 'tags'
       flip(left.tags_text <=> right.tags_text, desc)
     when 'state'
-      flip(states.order(left.row) <=> states.order(right.row), desc)
+      flip(left.state.order <=> right.state.order, desc)
     else # score, reset
-      compare_visible(left, right, desc, ratings) do
-        ratings.average(left.row) <=> ratings.average(right.row)
+      compare_visible(left, right, desc) do
+        left.average_rating <=> right.average_rating
       end
     end
   end
 
-  def compare_count(left, right, desc, ratings)
-    order = flip(ratings.count(left.row) <=> ratings.count(right.row), desc)
+  def compare_count(left, right, desc)
+    order = flip(left.rating_count <=> right.rating_count, desc)
     # 人数が同数のときは timestamp 順
     order == 0 ? newest_first(left, right) : order
   end
 
-  def compare_visible(left, right, desc, ratings)
-    left_hidden = !ratings.scores_visible?(left)
-    right_hidden = !ratings.scores_visible?(right)
+  def compare_visible(left, right, desc)
+    left_hidden = !left.scores_visible?
+    right_hidden = !right.scores_visible?
     if left_hidden && right_hidden
       newest_first(left, right)
     elsif left_hidden != right_hidden

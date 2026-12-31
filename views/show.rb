@@ -39,7 +39,7 @@ module Show
         render_proposal_section('Speaker Bio', proposal.bio)
       end
 
-      render_rating(proposal) if @ratings.ratable?(proposal)
+      render_rating(proposal) if proposal.ratable?
       render_others(proposal)
     end
   end
@@ -74,7 +74,7 @@ module Show
           state[:busy] ? 'Saving…' : 'Save'
         end
         div(class: 'rate-note') do
-          @ratings.rated?(proposal.row) ? 'Saving again replaces your rating.' : ''
+          proposal.rated? ? 'Saving again replaces your rating.' : ''
         end
       end
     end
@@ -82,7 +82,7 @@ module Show
 
   def render_others(proposal)
     div(class: 'others') do
-      if @ratings.scores_visible?(proposal)
+      if proposal.scores_visible?
         render_rating_list(proposal)
       else
         div(class: 'others-none') { 'Ratings are shown once you save your own.' }
@@ -91,17 +91,17 @@ module Show
   end
 
   def render_rating_list(proposal)
-    rating_count = @ratings.count(proposal.row)
+    rating_count = proposal.rating_count
     return div(class: 'others-none') { 'No Ratings' } if rating_count == 0
 
     div(class: 'others-head') do
-      "Average rating: #{@ratings.average_text(proposal.row)} (#{rating_count})"
+      "Average rating: #{proposal.average_rating_text} (#{rating_count})"
     end
-    @ratings.of(proposal.row).each do |rating|
+    proposal.ratings.each do |rating|
       div(class: 'others-row') do
         span(class: 'others-who') { rating.reviewer.name }
         span(class: 'others-score') { rating.score }
-        span(class: 'others-comment') { @ratings.comments_visible?(proposal) ? rating.comment : '' }
+        span(class: 'others-comment') { proposal.comments_visible? ? rating.comment : '' }
       end
     end
     ''
