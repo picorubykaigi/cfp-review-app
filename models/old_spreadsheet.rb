@@ -14,22 +14,20 @@ class OldSpreadsheet
 
   class MissingTab < Error; end
 
-  attr_reader :reviewers, :ratings, :tags, :states, :mails
+  attr_reader :tags, :states, :mails
 
   def initialize(session, config)
     @session = session
     @config = config
     @batch = {}
-    @reviewers = Reviewers.new
-    @ratings = Ratings.new(self)
     @tags = Tags.new(self)
     @states = States.new(self)
     @mails = MailTemplates.new(self)
   end
 
   def batch_fetch
-    in_batch([Ratings::RANGE, Tags::RANGE, States::RANGE]) do
-      [@ratings, @tags, @states].each { |model| model.fetch }
+    in_batch([Tags::RANGE, States::RANGE]) do
+      [@tags, @states].each { |model| model.fetch }
     end
   end
 
@@ -44,8 +42,6 @@ class OldSpreadsheet
   def post(range, cells)
     append(range, [JS.global.cfpNow.to_s, @session.email] + cells)
   end
-
-  def current_user = @reviewers.find_or_build(@session.email)
 
   private
 

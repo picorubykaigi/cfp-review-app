@@ -1,9 +1,7 @@
-class Rating
-  attr_reader :reviewer, :score, :comment
+class Rating < Spreadsheet
+  include Timestamped
+  include Authored
 
-  def initialize(reviewer, score, comment)
-    @reviewer = reviewer
-    @score = score
-    @comment = comment
-  end
+  sheet 'Ratings', headers: true
+  attributes :created_at, :updated_at, :email, :proposal_row, :score, :comment
 end

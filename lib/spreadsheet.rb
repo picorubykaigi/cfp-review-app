@@ -37,6 +37,7 @@ class Spreadsheet < Funicular::Resource
 
       endpoint :header,      get:  "/values/#{prefix}1:1"
       endpoint :all,         get:  "/values/#{prefix}A1:Z"
+      endpoint :create,      post: "/values/#{prefix}A1:Z:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS"
     end
 
     # タブが無いと Google Sheets API は 400 を返す。
@@ -70,9 +71,16 @@ class Spreadsheet < Funicular::Resource
         list = []
         rows.each_with_index { |cells, index| list << to_attributes(cells).merge(row: index + 1) if index > 0 }
         list
+      when :create
+        { row: row_of(body['updates']['updatedRange']) }
       else
         {}
       end
+    end
+
+    # 渡されなかった列は nil にする。Google Sheets API は nil のセルを書き換えない。
+    def encode(_name, attrs)
+      { values: [columns.map { |name| attrs.key?(name) ? attrs[name].to_s : nil }] }
     end
 
     private
@@ -101,6 +109,9 @@ class Spreadsheet < Funicular::Resource
       columns.each_with_index { |name, index| attrs[name] = cells[index].to_s }
       attrs
     end
+
+    # e.g. 'Ratings!A8:E8' -> 8
+    def row_of(range) = range.split('!').last[1..-1].to_i
   end
 
   attr_reader :row

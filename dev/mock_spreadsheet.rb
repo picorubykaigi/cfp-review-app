@@ -57,12 +57,12 @@ module MockSpreadsheet
   class << self
     def ratings_store
       $mock_ratings ||= [
-        ['2026-08-30T01:00:00.000Z', 'alice@example.com', '5', '5', 'ぜひ聞きたい'],
-        ['2026-08-30T02:00:00.000Z', 'bob@example.com',   '5', '4', 'デモの完成度次第'],
-        ['2026-08-30T03:00:00.000Z', 'alice@example.com', '6', '3', ''],
-        ['2026-08-30T04:00:00.000Z', 'bob@example.com',   '5', '3', '前言撤回。尺が足りないかも'],
-        ['2026-08-30T05:00:00.000Z', 'alice@example.com', '9', '4', '本人には見せないコメント'],
-        ['2026-08-30T06:00:00.000Z', 'bob@example.com',   '9', '2', 'これも見せない']
+        ['2026-08-30T01:00:00.000Z', '2026-08-30T01:00:00.000Z', 'alice@example.com', '5', '5', 'ぜひ聞きたい'],
+        ['2026-08-30T02:00:00.000Z', '2026-08-30T02:00:00.000Z', 'bob@example.com',   '5', '4', 'デモの完成度次第'],
+        ['2026-08-30T03:00:00.000Z', '2026-08-30T03:00:00.000Z', 'alice@example.com', '6', '3', ''],
+        ['2026-08-30T04:00:00.000Z', '2026-08-30T04:00:00.000Z', 'bob@example.com',   '5', '3', '前言撤回。尺が足りないかも'],
+        ['2026-08-30T05:00:00.000Z', '2026-08-30T05:00:00.000Z', 'alice@example.com', '9', '4', '本人には見せないコメント'],
+        ['2026-08-30T06:00:00.000Z', '2026-08-30T06:00:00.000Z', 'bob@example.com',   '9', '2', 'これも見せない']
       ]
     end
 
@@ -113,7 +113,7 @@ module MockSpreadsheet
     # 1行目を列名にしたシート全体の行。
     def rows_of(tab)
       case tab
-      when 'Ratings' then [%w[timestamp email proposal_row score comment]] + ratings_store
+      when 'Ratings' then [%w[created_at updated_at email proposal_row score comment]] + ratings_store
       when 'Tags'    then [%w[timestamp email proposal_row tags]] + tags_store
       when 'States'  then [%w[timestamp email proposal_row state]] + states_store
       when 'Mails'   then [%w[name subject body]] + mails_store

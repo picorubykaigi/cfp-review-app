@@ -1,24 +1,15 @@
 class Ratings
-  RANGE = 'Ratings!A2:E'
   UNRATED = -1.0
 
-  def initialize(spreadsheet)
-    @spreadsheet = spreadsheet
+  def initialize
     @by_row = {}
   end
 
-  # 列は A タイムスタンプ / B レビュアー / C 対象の行番号 / D 点数 / E コメント。
-  # append のみで最新が勝つ。
+  # 同じ人の行が複数あるときは最後の行が勝つ。
   def fetch
-    rows = fetch_rows
+    ratings = Rating.all
     @by_row = {}
-    rows.each do |_timestamp, email, row, score, comment|
-      row_number = row.to_s.to_i
-      next if row_number == 0
-
-      reviewer = @spreadsheet.reviewers.find_or_build(email.to_s)
-      set_latest(row_number, Rating.new(reviewer, score.to_s, comment.to_s))
-    end
+    ratings.each { |rating| set_latest(rating) }
   end
 
   def of(row)
@@ -26,13 +17,12 @@ class Ratings
     found.nil? ? [] : found
   end
 
-  def post(row, score, comment)
-    @spreadsheet.post(RANGE, [row.to_s, score, comment])
-    set_latest(row, Rating.new(@spreadsheet.current_user, score, comment))
+  def save(row, score, comment)
+    set_latest(Rating.create(proposal_row: row, score: score, comment: comment))
   end
 
   def by_current_user_for(row)
-    of(row).find { |rating| rating.reviewer == @spreadsheet.current_user }
+    of(row).find { |rating| rating.reviewer == Reviewers.current }
   end
 
   def rated?(row) = !by_current_user_for(row).nil?
@@ -74,7 +64,10 @@ class Ratings
   private
 
   # 同じ人の評価は、古いものを新しいもので置き換える。
-  def set_latest(row, rating)
+  def set_latest(rating)
+    row = rating.proposal_row.to_i
+    return if row == 0
+
     list = of(row)
     index = list.index { |existing| existing.reviewer == rating.reviewer }
     if index.nil?
@@ -85,11 +78,5 @@ class Ratings
     @by_row[row] = list
   end
 
-  def fetch_rows
-    @spreadsheet.fetch(RANGE)
-  rescue OldSpreadsheet::MissingTab
-    []
-  end
-
-  def submitted_by_current_user?(proposal) = proposal.submitted_by?(@spreadsheet.current_user)
+  def submitted_by_current_user?(proposal) = proposal.submitted_by?(Reviewers.current)
 end

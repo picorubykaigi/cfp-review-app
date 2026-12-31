@@ -16,7 +16,7 @@ class App < Funicular::Component
     Spreadsheet.token { @session.token }
     @spreadsheet = OldSpreadsheet.new(@session, @config)
     @proposals = Proposals.new
-    @ratings = @spreadsheet.ratings
+    @ratings = Ratings.new
     @tags = @spreadsheet.tags
     @states = @spreadsheet.states
     @mails = @spreadsheet.mails
@@ -89,7 +89,7 @@ class App < Funicular::Component
     end
 
     @synced_row = nil
-    @proposals.fetch
+    [@proposals, @ratings].each { |list| list.fetch }
     @spreadsheet.batch_fetch
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
@@ -187,11 +187,11 @@ class App < Funicular::Component
 
     comment = comment_value
     patch(busy: true, toast: '')
-    @ratings.post(proposal.row, score.to_s, comment)
+    @ratings.save(proposal.row, score.to_s, comment)
     patch(busy: false)
     keep_index(proposal.row)
     flash('保存しました')
-  rescue OldSpreadsheet::Error => error
+  rescue Funicular::Resource::Error => error
     patch(busy: false)
     hint = error.status == 400 ? '「Ratings」タブが無いかもしれません。' : ''
     flash("保存に失敗 (#{error.status}) #{hint}#{error.message}")
