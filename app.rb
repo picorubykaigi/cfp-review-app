@@ -16,7 +16,6 @@ class App < Funicular::Component
     Spreadsheet.token { @session.token }
     @proposals = Proposals.new
     @ratings = Ratings.new
-    @tags = Tags.new
     @states = States.new
     @mails = MailTemplates.new
     @table = TableState.new(local_storage)
@@ -88,7 +87,8 @@ class App < Funicular::Component
     end
 
     @synced_row = nil
-    [@proposals, @ratings, @tags, @states].each { |list| list.fetch }
+    [@proposals, @ratings, @states].each { |list| list.fetch }
+    Tag.all
     patch(phase: 'list', busy: false, index: 0)
     follow_permalink
   rescue Funicular::Resource::Error => error
@@ -96,7 +96,7 @@ class App < Funicular::Component
   end
 
   def fail_with(message) = patch(phase: 'error', busy: false, message: message)
-  def visible_proposals = @table.apply(@proposals, @ratings, @tags, @states)
+  def visible_proposals = @table.apply(@proposals, @ratings, @states)
   def current = visible_proposals[state[:index]]
 
   def sort_by_column(key)
@@ -219,7 +219,7 @@ class App < Funicular::Component
     element = tag_el
     return if element.nil?
 
-    element[:value] = @tags.to_text(@tags.parse("#{tag_value}#{Tags::SEPARATOR}#{tag}"))
+    element[:value] = Tag.to_text(Tag.parse("#{tag_value}#{Tag::SEPARATOR}#{tag}"))
   end
 
   def save_tags(*_a) = guard('保存') { do_save_tags }
@@ -228,10 +228,10 @@ class App < Funicular::Component
     proposal = current
     return if proposal.nil? || state[:busy]
 
-    list = @tags.parse(tag_value.downcase)
+    list = Tag.parse(tag_value.downcase)
 
     patch(busy: true, toast: '')
-    @tags.save(proposal.row, list)
+    proposal.update_tags(list)
     patch(busy: false)
     keep_index(proposal.row)
     patch(tag_edit: 0)

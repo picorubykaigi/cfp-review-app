@@ -63,7 +63,7 @@ module Index
       td(class: 'c-speaker', onclick: open) { proposal.name }
       td(class: 'c-title', onclick: open) { proposal.title }
       td(class: 'c-format', onclick: open) { proposal.format_label }
-      td(class: 'c-tags', onclick: open) { render_tag_labels(@tags.of(proposal.row)) }
+      td(class: 'c-tags', onclick: open) { render_tag_labels(proposal.tags) }
       td(class: 'c-status', onclick: open) { render_state_label(proposal.row) }
       td(class: 'c-actions') { div(class: 'state-buttons') { render_state_buttons(proposal.row) } }
     end

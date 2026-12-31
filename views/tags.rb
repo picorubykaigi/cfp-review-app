@@ -15,7 +15,7 @@ module TagsView
   end
 
   def render_tag_view(proposal)
-    list = @tags.of(proposal.row)
+    list = proposal.tags
     div(class: 'info-item-value') do
       list.empty? ? span(class: 'tag-none') { 'None' } : render_tag_labels(list)
       button(class: 'btn btn-default btn-sm btn-icon', onclick: :edit_tags) { '✎' }
@@ -26,7 +26,7 @@ module TagsView
     div(class: 'info-item-value') do
       div(class: 'tag-edit') do
         input(type: 'text', class: 'tag-input', placeholder: 'カンマ区切り',
-              value: @tags.text(proposal.row))
+              value: proposal.tags_text)
         button(class: 'btn btn-success btn-sm btn-icon', onclick: :save_tags) { '✓' }
         button(class: 'btn btn-danger btn-sm btn-icon', onclick: :cancel_tags) { '✕' }
       end
@@ -35,8 +35,8 @@ module TagsView
   end
 
   def render_tag_suggestions(proposal)
-    list = @tags.of(proposal.row)
-    rest = @tags.all.reject { |tag| list.include?(tag) }
+    list = proposal.tags
+    rest = Tag.names.reject { |tag| list.include?(tag) }
     return '' if rest.empty?
 
     div(class: 'tag-suggest') do

@@ -29,10 +29,10 @@ class Proposals
     end)
   end
 
-  def tagged(query, tags)
+  def tagged(query)
     return self if query.empty?
 
-    Proposals.new(@list.select { |proposal| matches?(tags.text(proposal.row), query) })
+    Proposals.new(@list.select { |proposal| matches?(proposal.tags_text, query) })
   end
 
   def in_state(value, states)
@@ -41,14 +41,14 @@ class Proposals
     Proposals.new(@list.select { |proposal| states.of(proposal.row) == value })
   end
 
-  def sorted(key, desc, ratings, tags, states)
+  def sorted(key, desc, ratings, states)
     Proposals.new(@list.sort do |left, right|
-      order = compare(left, right, key, desc, ratings, tags, states)
+      order = compare(left, right, key, desc, ratings, states)
       order == 0 ? (left.row <=> right.row) : order
     end)
   end
 
-  def compare(left, right, key, desc, ratings, tags, states)
+  def compare(left, right, key, desc, ratings, states)
     case key
     when 'ratings'
       compare_count(left, right, desc, ratings)
@@ -63,7 +63,7 @@ class Proposals
     when 'format'
       flip(left.format_label <=> right.format_label, desc)
     when 'tags'
-      flip(tags.text(left.row) <=> tags.text(right.row), desc)
+      flip(left.tags_text <=> right.tags_text, desc)
     when 'state'
       flip(states.order(left.row) <=> states.order(right.row), desc)
     else # score, reset

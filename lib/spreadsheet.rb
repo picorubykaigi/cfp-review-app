@@ -55,10 +55,10 @@ class Spreadsheet < Funicular::Resource
     rescue Funicular::Resource::Error => error
       raise unless error.status == 400
 
-      []
+      remember([])
     end
 
-    def all! = perform(:all)
+    def all! = remember(perform(:all))
 
     def find_by_row(row) = perform(:find_by_row, row: row)
 

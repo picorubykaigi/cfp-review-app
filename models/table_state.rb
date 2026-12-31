@@ -19,11 +19,11 @@ class TableState
     restore
   end
 
-  def apply(proposals, ratings, tags, states)
+  def apply(proposals, ratings, states)
     proposals.matching(@speaker, @title, @format)
-      .tagged(@tag, tags)
+      .tagged(@tag)
       .in_state(@state, states)
-      .sorted(@sort, @desc, ratings, tags, states)
+      .sorted(@sort, @desc, ratings, states)
   end
 
   # 同じ列を再度押したら向きを変える。別の列なら、数値の列は降順、文字の列は昇順にソートする。

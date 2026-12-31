@@ -39,11 +39,33 @@ module Funicular
         @endpoints[name] = [options.keys.first, options.values.first]
       end
 
-      def all = perform(:all)
+      def all = remember(perform(:all))
 
       def create(attrs)
         new(attrs).validate!
-        perform(:create, attrs)
+        record = perform(:create, attrs)
+        records << record
+        record
+      end
+
+      # all で読んだレコードと create で足したレコード。関連はここから探す。
+      def records = (@records ||= [])
+
+      def remember(list) = (@records = list)
+
+      # 覚えているレコード（records）から探す。通信はしない。
+      def has_many(name, class_name:, foreign_key:, primary_key: :id)
+        define_method(name) do
+          key = send(primary_key).to_s
+          Object.const_get(class_name).records.select { |record| record.send(foreign_key).to_s == key }
+        end
+      end
+
+      def has_one(name, class_name:, foreign_key:, primary_key: :id)
+        define_method(name) do
+          key = send(primary_key).to_s
+          Object.const_get(class_name).records.find { |record| record.send(foreign_key).to_s == key }
+        end
       end
 
       # ブロックがなければ結果を返し、失敗は例外にする。
